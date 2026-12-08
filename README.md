@@ -146,7 +146,7 @@ if (!hasPermission(session, "notes:write")) {
 ```
 
 - `session.scopes` (`openid`, `profile`, `email`) identify the user.
-- `session.permissions` (`notes:write`) control which tools they may run.
+- The token's `permissions` claim (`notes:write`), read by `getPermissions(session)`, controls which tools they may run.
 
 If the access token has **no** `permissions` claim, tools allow any authenticated user (per-user isolation still applies). Once Scalekit includes permissions on the token, the server enforces them.
 
