@@ -7,12 +7,13 @@
     "start": "node dist/http.js"
   },
   "dependencies": {
-    "xmcp": "^0.6.10",
-    "@xmcp-dev/scalekit": "^0.1.0",
+    "@xmcp-dev/scalekit": "^1.0.1",
+    "xmcp": "^1.14.0",
     "zod": "^4.0.10"
   },
   "devDependencies": {
     "@types/node": "^22.19.2",
+    "@xmcp-dev/compiler": "^1.14.0",
     "typescript": "^5.9.3"
   }
 }
