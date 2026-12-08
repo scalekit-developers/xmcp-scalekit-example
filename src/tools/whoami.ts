@@ -1,5 +1,6 @@
 import { type ToolMetadata } from "xmcp";
 import { getSession } from "@xmcp-dev/scalekit";
+import { getPermissions, getRoles } from "../lib/permissions";
 
 export const metadata: ToolMetadata = {
   name: "whoami",
@@ -13,8 +14,8 @@ export default function whoami(): string {
   const info = {
     userId: session.userId,
     scopes: session.scopes,
-    permissions: session.permissions,
-    roles: session.roles,
+    permissions: getPermissions(session),
+    roles: getRoles(session),
     organizationId: session.organizationId || "N/A",
     expiresAt: session.expiresAt.toISOString(),
     issuedAt: session.issuedAt.toISOString(),
