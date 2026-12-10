@@ -36,7 +36,7 @@ git clone https://github.com/scalekit-developers/xmcp-scalekit-example.git
 cd xmcp-scalekit-example
 ```
 
-1. In the Scalekit dashboard, open **MCP servers → Add MCP server**. Give it a name, turn **dynamic client registration** on, and set **Server URL** to `http://localhost:3001` (the **base** URL — not `/mcp`). Save and copy the **Resource ID** (`res_…`).
+1. In the Scalekit dashboard, open **MCP servers → Add MCP server**. Give it a name, turn **dynamic client registration** and **Client ID Metadata Document (CIMD)** on, and set **Server URL** to `http://localhost:3001` (the **base** URL — not `/mcp`). Save and copy the **Resource ID** (`res_…`).
 2. `cp .env.example .env`, then paste Environment URL, Client ID, Client Secret (Developers → Settings → API Credentials) and the Resource ID. Keep `BASE_URL=http://localhost:3001` and `PORT=3001`.
 3. Install, build, and start:
 

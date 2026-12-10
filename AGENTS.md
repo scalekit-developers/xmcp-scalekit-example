@@ -5,7 +5,7 @@ TypeScript xmcp MCP server that Scalekit protects with OAuth 2.1: tools `whoami`
 ## How to run this example
 1. Install Scalekit's MCP auth skill: `npx skills add scalekit-inc/authstack --skill add-mcp-oauth`, then read `.agents/skills/add-mcp-oauth/SKILL.md`. This example's code is complete, so only the skill's "Register the MCP server" step applies: it is the dashboard checklist for step 2.
    Done when: `.agents/skills/add-mcp-oauth/SKILL.md` exists.
-2. The developer adds the MCP server in the Scalekit dashboard: MCP servers → Add MCP server, a name, dynamic client registration on, and Server URL set to the Server URL below (the base URL, not `/mcp`). They save it and keep the page open: its Resource ID (`res_…`) goes into `.env` next.
+2. The developer adds the MCP server in the Scalekit dashboard: MCP servers → Add MCP server, a name, dynamic client registration and Client ID Metadata Document (CIMD) on, and Server URL set to the Server URL below. They save it and keep the page open: its Resource ID (`res_…`) goes into `.env` next.
    Done when: they confirm it is saved.
 3. Run `cp .env.example .env`. The developer pastes the `SCALEKIT_` values into `.env` themselves: the Resource ID from step 2, and the rest from Developers → Settings → API Credentials. Ask them for the other values in the env table, and write those in.
    Done when: `diff <(grep '^SCALEKIT_' .env.example) <(grep '^SCALEKIT_' .env) | grep -c '^>'` prints the same number as `grep -c '^SCALEKIT_' .env.example` (every one changed from the samples), and every required variable has a value. These commands print counts only; values stay in `.env`.
