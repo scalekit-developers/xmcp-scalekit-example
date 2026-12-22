@@ -1,19 +1,53 @@
 # xmcp + Scalekit per-user MCP Auth
 
-A working MCP server built with [xmcp](https://xmcp.dev) and secured with [Scalekit](https://scalekit.com) OAuth 2.1. Teammates share one server URL; each person signs in individually and sees only their own data.
+A working MCP server built with [xmcp](https://xmcp.dev) and secured with [Scalekit](https://scalekit.com) OAuth 2.1. Teammates share one server URL; each person signs in individually and sees only their own data. Scalekit handles OAuth for the MCP host, so the code never stores a token.
 
-## The problem
+**Apps:** MCP host (Inspector, Cursor, Claude) · **Scalekit:** MCP server registration, DCR, JWT/JWKS token verification, optional RBAC permissions
 
-Teams often run MCP servers (xmcp, FastMCP, or custom) whose tools call internal services or external integrations. When the shared MCP client config includes API keys, database URLs, or service tokens in `env`, every teammate inherits the **creator's** credentials.
+## Run it with your agent
 
-## The fix
+Paste this into your coding agent (Claude Code, Codex, Cursor…). It clones the repo if you haven't:
 
-Share the **URL only** in MCP client config. Each teammate completes signup or login through Scalekit on first connect. Your server reads the JWT `sub` claim as the user ID and scopes tool data to that identity.
+```text
+Run the Scalekit example at https://github.com/scalekit-developers/xmcp-scalekit-example.
+If the current folder isn't this example in a clone of that repo, run
+`git clone https://github.com/scalekit-developers/xmcp-scalekit-example.git` and `cd xmcp-scalekit-example`.
+Then install Scalekit's setup skill there with
+`npx skills add scalekit-inc/authstack --skill add-mcp-oauth`,
+and follow "How to run this example" in that folder's AGENTS.md.
+```
 
-| Shared across the team | Per user |
-|---|---|
-| MCP server URL (`http://localhost:3001/mcp`) | Scalekit login identity (JWT `sub`) |
-| Scalekit MCP server registration (in server `.env`) | Notes and tool data keyed by `sub` |
+Your agent asks you to paste your Scalekit API credentials into `.env` yourself, so they never pass through the chat.
+
+**Expected result:** the server listens on port 3001 at `/mcp`. An unauthenticated call returns **401** with `resource_metadata`. After you connect an MCP host and sign in with any `@example.com` address in a development environment, `whoami` shows your user id; `save_note` / `list_my_notes` keep notes per user.
+
+Your agent reads [`AGENTS.md`](AGENTS.md) for the connections, env vars, expected output, safe-first-run rules and gotchas.
+
+## Prerequisites
+- Node.js 22 or newer
+- A [Scalekit](https://app.scalekit.com) account ([sign up](https://scalekit.com) if you do not have one)
+- At least one [auth method](https://docs.scalekit.com/mcp/auth-methods/social/) enabled (Google, GitHub, passwordless, enterprise SSO, or [custom auth](https://docs.scalekit.com/mcp/auth-methods/custom-auth/))
+
+## Run it yourself
+Clone the repo:
+
+```bash
+git clone https://github.com/scalekit-developers/xmcp-scalekit-example.git
+cd xmcp-scalekit-example
+```
+
+1. In the Scalekit dashboard, open **MCP servers → Add MCP server**. Give it a name, turn **dynamic client registration** and **Client ID Metadata Document (CIMD)** on, and set **Server URL** to `http://localhost:3001` (the **base** URL — not `/mcp`). Save and copy the **Resource ID** (`res_…`).
+2. `cp .env.example .env`, then paste Environment URL, Client ID, Client Secret (Developers → Settings → API Credentials) and the Resource ID. Keep `BASE_URL=http://localhost:3001` and `PORT=3001`.
+3. Install, build, and start:
+
+   ```bash
+   npm ci
+   npm run build
+   npm start
+   ```
+
+   For local iteration, `npm run dev` watches and reloads; AGENTS.md uses the production pair for a stable background process.
+4. Connect an MCP host to `http://localhost:3001/mcp` (Inspector: `npx @modelcontextprotocol/inspector`, transport Streamable HTTP). Sign in with any `@example.com` email in a development environment, then call **`whoami`**, **`save_note`**, and **`list_my_notes`**.
 
 ## What this demo does
 
@@ -23,67 +57,6 @@ Share the **URL only** in MCP client config. Each teammate completes signup or l
 - Provides per-user notes tools (`save_note`, `list_my_notes`) scoped by JWT `sub`
 - Enforces RBAC permissions (`notes:read`, `notes:write`) when they appear in the access token
 - Includes `whoami` to inspect the authenticated session, roles, and permissions
-
-## Quick start
-
-### 1. Scaffold with create-xmcp-app
-
-```bash
-npx create-xmcp-app@latest my-mcp-server --http -y
-cd my-mcp-server
-```
-
-This repo is the finished version. To build from scratch, add the Scalekit files listed in [Project structure](#project-structure) and install the extra dependencies:
-
-```bash
-npm install @scalekit-sdk/node jose express
-npm install -D @types/express
-```
-
-### 2. Register your MCP server in Scalekit
-
-Follow the [MCP Auth quickstart](https://docs.scalekit.com/authenticate/mcp/quickstart/):
-
-1. Go to [Scalekit Dashboard](https://app.scalekit.com) → **MCP Servers** → **Add MCP server**
-2. Set **Server URL** to `http://localhost:3001`
-3. Enable **Allow dynamic client registration** (required for Cursor and Claude Code)
-4. Note the **Resource ID** (`res_...`) shown below the server name
-5. Copy **Environment URL**, **Client ID**, and **Client Secret** from **Settings → API Credentials**
-
-### 3. Enable auth methods (required before first login)
-
-Before teammates can sign up or log in, enable at least one auth method in the Scalekit dashboard:
-
-- [Social logins](https://docs.scalekit.com/mcp/auth-methods/social/) (Google, GitHub, Microsoft, etc.)
-- Passwordless, enterprise SSO, or [bring your own auth](https://docs.scalekit.com/mcp/auth-methods/custom-auth/)
-
-The login UI your teammates see on first connect is driven by what you enable here.
-
-### 4. Configure environment
-
-```bash
-cp .env.example .env
-```
-
-```env
-SCALEKIT_ENVIRONMENT_URL=https://your-env.scalekit.com
-SCALEKIT_CLIENT_ID=skc_...
-SCALEKIT_CLIENT_SECRET=skcs_...
-SCALEKIT_RESOURCE_ID=res_...
-BASE_URL=http://localhost:3001
-PORT=3001
-```
-
-> **Important:** `SCALEKIT_RESOURCE_ID` is required. Without it, the server cannot advertise the `registration_endpoint` needed for Dynamic Client Registration (DCR), and MCP clients like Claude Desktop or Cursor will fail to connect.
-
-### 5. Install and run
-
-```bash
-npm install
-npm run dev
-```
-
-The server starts at `http://localhost:3001/mcp`.
 
 ## Project structure
 
@@ -96,121 +69,27 @@ The server starts at `http://localhost:3001/mcp`.
 | `src/tools/save-note.ts` | Saves a note for the current user |
 | `src/tools/list-my-notes.ts` | Lists notes for the current user only |
 | `xmcp.config.ts` | Enables Streamable HTTP transport |
+| `AGENTS.md` | Steps and rules for a coding agent |
 
 ## How per-user identity works
 
-After a teammate authenticates, Scalekit issues an MCP access token. The middleware validates it and exposes the session to tools:
-
-```typescript
-import { getSession } from "../lib/scalekit-auth";
-
-const session = getSession();
-// session.userId === JWT sub claim
-```
-
-- Alice connects and logs in → `sub` = Alice's ID → Alice's notes
-- Bob connects to the **same URL** and logs in → `sub` = Bob's ID → Bob's notes
-
-Notes are stored in `.data/notes.json` on the server, keyed by `userId`. In a production app, you would scope database queries, API calls, or file access the same way.
+After a teammate authenticates, Scalekit issues an MCP access token. The middleware validates it and exposes the session to tools via `getSession()`; `session.userId` is the JWT `sub`. Notes live in `.data/notes.json`, keyed by `userId`.
 
 ## RBAC permissions (optional)
-
-`userId` scoping answers **whose data is this?** Permissions answer **should this person run this tool?** That is an authorization check in tool code.
 
 | Permission | Tool | Effect |
 | --- | --- | --- |
 | `notes:read` | `list_my_notes` | List the caller's notes |
 | `notes:write` | `save_note` | Save a note for the caller |
 
-### Configure in Scalekit
-
-1. Create permissions `notes:read` and `notes:write` in the Scalekit dashboard ([create roles and permissions](https://docs.scalekit.com/authenticate/authz/create-roles-permissions/)).
-2. Create roles, for example:
-   - **notes-viewer** — `notes:read` only
-   - **notes-editor** — `notes:read` and `notes:write`
-3. Assign roles to members who will connect to this MCP server.
-4. Reconnect MCP clients after role changes so new tokens include updated `permissions` and `roles` claims.
-
-Call `whoami` to confirm the token includes the expected `permissions` and `roles` arrays.
-
-### How enforcement works
-
-```typescript
-import { getSession } from "../lib/scalekit-auth";
-import { hasPermission } from "../lib/permissions";
-
-const session = getSession();
-if (!hasPermission(session, "notes:write")) {
-  return "Missing notes:write permission.";
-}
-```
-
-- `session.scopes` (`openid`, `profile`, `email`) identify the user.
-- The token's `permissions` claim (`notes:write`), read by `getPermissions(session)`, controls which tools they may run.
-
-If the access token has **no** `permissions` claim, tools allow any authenticated user (per-user isolation still applies). Once Scalekit includes permissions on the token, the server enforces them.
+Create those permissions and roles in the Scalekit dashboard ([create roles and permissions](https://docs.scalekit.com/authenticate/authz/create-roles-permissions/)), assign them to members, and reconnect hosts so new tokens carry `permissions`. If the token has **no** `permissions` claim, tools allow any authenticated user (per-user isolation still applies).
 
 ## Two-user verification
 
-Prove that teammates do not share data:
-
-1. **Alice** connects her MCP client to `http://localhost:3001/mcp` (URL only — no secrets in config)
-2. Alice completes Scalekit signup/login in the browser
-3. Alice calls `save_note` with content `"Alice was here"`
-4. Alice calls `list_my_notes` — sees her note
-5. **Bob** connects the same URL with a different Scalekit account
-6. Bob calls `list_my_notes` — sees an empty list (not Alice's note)
-7. Bob calls `save_note` with `"Bob was here"` — only Bob sees it on `list_my_notes`
-
-### Read-only role check (optional)
-
-After you configure RBAC in Scalekit:
-
-1. Assign **notes-viewer** (`notes:read` only) to Carol.
-2. Carol connects, calls `list_my_notes` — succeeds (empty list or her notes).
-3. Carol calls `save_note` — returns `Missing notes:write permission.`
-
-## Test with MCP Inspector
-
-1. Open [MCP Inspector](https://inspector.tools.modelcontextprotocol.io) or run `npx @modelcontextprotocol/inspector`
-
-2. Configure the connection:
-   - **Transport type:** Streamable HTTP
-   - **URL:** `http://localhost:3001/mcp`
-   - **Connection type:** Direct
-
-3. Get an access token (client credentials):
-
-   ```bash
-   curl -X POST "$SCALEKIT_ENVIRONMENT_URL/oauth/token" \
-     -H "Content-Type: application/x-www-form-urlencoded" \
-     -d "grant_type=client_credentials&client_id=$SCALEKIT_CLIENT_ID&client_secret=$SCALEKIT_CLIENT_SECRET"
-   ```
-
-4. In MCP Inspector, enable the **Authorization** custom header and set it to `Bearer <token>`
-
-5. Click **Connect** — you should see `whoami`, `save_note`, and `list_my_notes` in the Tools tab
-
-## Test with Claude Desktop / Cursor
-
-MCP clients that support OAuth 2.1 handle the full flow automatically:
-
-1. Client POSTs to `/mcp` and gets a `401` with a `WWW-Authenticate` header
-2. Client fetches `/.well-known/oauth-protected-resource` to find the authorization server
-3. Client fetches `/.well-known/oauth-authorization-server` to get the `registration_endpoint`
-4. Client registers itself via DCR and starts the Authorization Code + PKCE flow
-5. User signs up or logs in through Scalekit (auth methods from your dashboard)
-6. Client sends authenticated requests to `/mcp`
-
-For Claude Code:
-
-```bash
-claude mcp add --transport http xmcp-server http://localhost:3001/mcp
-```
+1. **Alice** connects to `http://localhost:3001/mcp`, signs in, calls `save_note` with `"Alice was here"`, then `list_my_notes`.
+2. **Bob** connects the same URL with a different Scalekit account; `list_my_notes` is empty until Bob saves his own note.
 
 ## How the auth works
-
-The example uses the official `@xmcp-dev/scalekit` plugin:
 
 ```ts
 import { scalekitProvider } from "@xmcp-dev/scalekit";
@@ -218,13 +97,7 @@ import { scalekitProvider } from "@xmcp-dev/scalekit";
 export default scalekitProvider({ ... });
 ```
 
-The plugin provides:
-
-- The OAuth discovery router (protected resource + authorization server metadata)
-- Bearer token validation middleware using Scalekit JWKS
-- `getSession()` and `getClient()` available inside tools
-
-Per-user scoping and RBAC checks live in the demo-specific helpers (`src/lib/notes-store.ts` and `src/lib/permissions.ts`).
+The `@xmcp-dev/scalekit` plugin serves protected-resource and authorization-server metadata, validates Bearer tokens with Scalekit JWKS, and exposes `getSession()` / `getClient()` inside tools. Per-user scoping and RBAC live in `src/lib/`.
 
 ## Related
 

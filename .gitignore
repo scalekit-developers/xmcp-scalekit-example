@@ -4,3 +4,6 @@ dist
 .data
 .xmcp
 *.tgz
+# Scalekit skill install (npx skills add)
+.agents/
+skills-lock.json
